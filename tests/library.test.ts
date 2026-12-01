@@ -1,3 +1,4 @@
+import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { session } from './harness';
 import { ExpressionRunner } from './expr-sandbox';
@@ -117,14 +118,15 @@ describe('transition library covers the frame at the reported cut', () => {
     expect((at(s, pos, 0.5) as number[])[0]).toBeCloseTo(960, 3);
   });
 
-  it('spin: rotation is continuous through the cut (±angle are equivalent at 180°)', () => {
+  it.each([180, 90, 270, -360])('spin %s°: continuous through the cut and upright at the end', (angle) => {
     const s = session();
-    s.run('transition.spin', { duration: 0.6, angle: 180 });
+    s.run('transition.spin', { duration: 0.6, angle });
     const r = recs(s, (p) => p.endsWith('Camera › Rotation'))[0];
+    const before = at(s, r, 0.2999) as number;
+    const after = at(s, r, 0.3001) as number;
+    expect(Math.abs(after - before)).toBeLessThan(1);
     expect(at(s, r, 0)).toBeCloseTo(0, 5);
-    expect(at(s, r, 0.3)).toBeCloseTo(180, 3);
-    expect(at(s, r, 0.3001)).toBeCloseTo(-180, 0);
-    expect(at(s, r, 0.6)).toBeCloseTo(0, 5);
+    expect(((at(s, r, 0.6) as number) % 360 + 360) % 360).toBeCloseTo(0, 5);
   });
 
   it('pixelate is coarsest exactly at the cut and invisible at the ends', () => {
@@ -134,6 +136,26 @@ describe('transition library covers the frame at the reported cut', () => {
     expect(at(s, hb, 0.4)).toBe(12);
     expect(at(s, hb, 0)).toBe(1920);
     expect(at(s, hb, 0.8)).toBe(1920);
+  });
+
+  it('pixelate switches itself off at the ends, even on comps wider than Mosaic allows', () => {
+    for (const w of [1920, 7680]) {
+      const s = session({ width: w, height: Math.round((w * 9) / 16) });
+      s.run('transition.pixelate', { duration: 0.8, blocks: 12 });
+      const op = recs(s, (_p, mn) => mn === 'ADBE Opacity')[0];
+      expect(at(s, op, 0)).toBe(0);
+      expect(at(s, op, 0.8)).toBe(0);
+      expect(at(s, op, 0.4)).toBe(100);
+      const hb = recs(s, (p) => p.endsWith('Horizontal Blocks'))[0];
+      for (let t = 0; t <= 0.8; t += 0.05) expect(at(s, hb, t) as number).toBeLessThanOrEqual(4000);
+    }
+  });
+
+  it('slash stripes is named as such in the timeline', () => {
+    const s = session();
+    s.run('transition.blinds', { angle: 30 });
+    expect(s.comp._layers[0].name).toBe('Aura Slash Stripes');
+    expect(s.comp._layers[0].root.find('ADBE Effect Parade')!.children.map((c) => c.name)).toContain('Aura Slash Stripes | Stagger');
   });
 
   it('impact shake decays to a still frame', () => {
@@ -146,6 +168,18 @@ describe('transition library covers the frame at the reported cut', () => {
 });
 
 describe('shape elements', () => {
+  it('shapeGroup does not leak a static path into a later expression-only path', () => {
+    const s = session();
+    const layer = s.comp.layers.addShape();
+    layer.name = 'Mixed';
+    s.ctx.__layer = layer;
+    vm.runInContext('AURA.shapeGroup(__layer, { name: "G", paths: [{ vertices: [[0,0],[10,0]], closed: false }, {}] })', s.ctx);
+    const vectors = layer.root.find('ADBE Root Vectors Group')!.children[0].find('ADBE Vectors Group')!;
+    const [p1, p2] = vectors.children.map((c) => c.find('ADBE Vector Shape')!.value);
+    expect(p1).toBeTruthy();
+    expect(p2).toBeUndefined();
+  });
+
   it.each(['arrow', 'circle', 'underline', 'strike'])('%s annotation fully draws on', (kind) => {
     const s = session();
     expect(s.run('shape.annotate', { kind, duration: 0.6 }).ok).toBe(true);
@@ -183,7 +217,11 @@ describe('shape elements', () => {
       expect(late[1]).toBeGreaterThan(540);
     });
     const r = session();
-    r.run('shape.confetti', { mode: 'rain', count: 8 });
+    r.run('shape.confetti', { mode: 'rain', count: 30 });
+    // every piece starts above the frame and falls in from the top
+    recs(r, (_p, mn) => mn === 'ADBE Vector Position').forEach((rec) => {
+      expect((at(r, rec, 0) as number[])[1]).toBeLessThan(-540);
+    });
     recs(r, (_p, mn) => mn === 'ADBE Vector Position').forEach((rec) => {
       const y = (at(r, rec, 7) as number[])[1];
       expect(y).toBeGreaterThanOrEqual(-660);

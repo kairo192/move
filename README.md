@@ -4,7 +4,7 @@ A panel for Adobe After Effects (2022+) with **text animators, spring-physics sh
 
 ![Aura FX panel](docs/overview.png)
 
-## What's inside (79 presets)
+## What's inside (83 presets)
 
 ![Transitions & shape library](docs/library.png)
 
@@ -57,7 +57,7 @@ A self-signed certificate is created in `certs/` on first run (git-ignored). Ins
 
 ```bash
 npm run dev        # panel in the browser with a simulated host (no AE needed)
-npm test           # 319 tests against a simulated After Effects
+npm test           # 325 tests against a simulated After Effects
 npm run typecheck
 npm run check      # typecheck + tests + production build (what CI runs)
 ```

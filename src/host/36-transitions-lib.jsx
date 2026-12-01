@@ -54,9 +54,20 @@
     A.register("transition.spin", "Spin", function (comp, params) {
         params.mode = "inout";
         var t = cameraRig(comp, params, "Spin");
-        var ang = A.slider(t.layer, t.C + "Rotation", A.num(params.angle, 180, -36000, 36000));
+        var angV = Math.round(A.num(params.angle, 180, -36000, 36000) / 180) * 180;
+        if (angV === 0) { angV = 180; }
+        var ang = A.slider(t.layer, t.C + "Rotation (x180°)", angV);
         var zoom = A.slider(t.layer, t.C + "Zoom Dip %", A.num(params.zoom, 20, 0, 95));
-        A.set(cam(t), ["Rotation"], null, t.header + "\nvar pi = aInE(0); var po = aOutE(0);\npo > 0 ? -" + A.fxRef(ang) + " * (1 - po) : " + A.fxRef(ang) + " * pi;");
+        // Whole half-turns only, so the frame is upright again at the end and
+        // the rotation stays continuous through the cut: 0 → ANG → 2·ANG (≡ 0°).
+        A.set(cam(t), ["Rotation"], null, [
+            t.header,
+            "var R = " + A.fxRef(ang) + ";",
+            "var ANG = Math.round(R / 180) * 180;",
+            "if (ANG === 0) { ANG = R < 0 ? -180 : 180; }",
+            "var pi = aInE(0); var po = aOutE(0);",
+            "po > 0 ? ANG * (1 + po) : ANG * pi;"
+        ].join("\n"));
         var sc = t.header + "\n100 - " + A.fxRef(zoom) + " * Math.sin(Math.PI * Math.min(Math.max(T / D, 0), 1));";
         A.set(cam(t), ["Scale Height", "Scale"], null, sc);
         A.set(cam(t), ["Scale Width"], null, sc);
@@ -276,12 +287,15 @@
         var bExpr = [
             t.header,
             "var k = aIn(0) * (1 - aOut(0));",
-            "var MAXB = Math.min(thisComp.width, 4000);",
+            "var MAXB = thisComp.width;",
             "var MINB = Math.max(" + A.fxRef(blocks) + ", 1);",
             "var b = Math.exp(Math.log(MAXB) + (Math.log(MINB) - Math.log(MAXB)) * k);"
         ].join("\n");
-        A.set(mo, ["Horizontal Blocks"], null, bExpr + "\nMath.max(1, Math.round(b));");
-        A.set(mo, ["Vertical Blocks"], null, bExpr + "\nMath.max(1, Math.round(b * thisComp.height / thisComp.width));");
+        A.set(mo, ["Horizontal Blocks"], null, bExpr + "\nMath.min(Math.max(1, Math.round(b)), 4000);");
+        A.set(mo, ["Vertical Blocks"], null, bExpr + "\nMath.min(Math.max(1, Math.round(b * thisComp.height / thisComp.width)), 4000);");
+        // Mosaic tops out at 4000 blocks: on wider comps (and whenever nothing is
+        // pixelated) switch the adjustment layer off rather than leave soft pixels.
+        A.expr(A.transform(t.layer, "ADBE Opacity"), bExpr + "\n(k <= 0 || b > 4000) ? 0 : 100;", "Pixelate On/Off");
         A.set(mo, ["Sharp Colors"], 1);
         return A.txFinish(comp, t, 0, "Pixelate");
     });

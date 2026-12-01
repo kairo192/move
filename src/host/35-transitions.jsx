@@ -101,15 +101,16 @@
 
     // --------------------------------------------------------------- blinds
     A.register("transition.blinds", "Shutter Blinds", function (comp, params) {
-        var t = setup(comp, params, "Shutter Blinds", false);
+        var angle = A.num(params.angle, 0, -89, 89);
+        var label = angle !== 0 ? "Slash Stripes" : "Shutter Blinds";
+        var t = setup(comp, params, label, false);
         var n = A.int(params.bars, 8, 1, 200);
         var vertical = A.oneOf(params.orientation, ["horizontal", "vertical"], "horizontal") === "vertical";
-        var angle = A.num(params.angle, 0, -89, 89);
         var L = vertical ? comp.height : comp.width; // growth axis length
         var X = vertical ? comp.width : comp.height; // stacking axis length
         if (angle !== 0) { L = diag(comp) * 1.08; X = L; } // rotated stripes must cover the corners
         var bh = X / n;
-        var stag = A.slider(t.layer, A.PREFIX + "Shutter Blinds | Stagger", A.num(params.stagger, 0.035, 0, 60));
+        var stag = A.slider(t.layer, A.PREFIX + label + " | Stagger", A.num(params.stagger, 0.035, 0, 60));
         var alt = A.bool(params.alternate, true);
         var cA = A.color(params.colorA, "#16161D");
         var cB = A.color(params.colorB, "#22D3EE");
@@ -137,7 +138,7 @@
                 transform: angle !== 0 ? { rotation: angle } : null
             });
         }
-        return finish(comp, t, A.num(params.stagger, 0.035, 0, 60) * (n - 1), angle !== 0 ? "Slash Stripes" : "Shutter Blinds");
+        return finish(comp, t, A.num(params.stagger, 0.035, 0, 60) * (n - 1), label);
     });
 
     // ----------------------------------------------------------------- zoom

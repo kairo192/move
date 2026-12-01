@@ -43,7 +43,7 @@
                 var pd = spec.paths[pi];
                 p = vectors.addProperty("ADBE Vector Shape - Group");
                 p.name = spec.name + " Path " + (pi + 1);
-                var shp;
+                var shp = undefined;
                 if (pd.vertices) { shp = pd.ins ? A.makeShapeT(pd.vertices, pd.ins, pd.outs, pd.closed) : A.makeShape(pd.vertices, pd.closed); }
                 setIf(p, "ADBE Vector Shape", shp, pd.expr);
             }

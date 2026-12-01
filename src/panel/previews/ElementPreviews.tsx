@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useId, useMemo, useRef } from 'react';
 import { clamp, ease, inOut, spring } from '../../shared/motion';
 import { useLoop } from '../lib/ticker';
 import { Stage, bool, num, rng, str, useStage, type PreviewProps } from './common';
@@ -37,6 +37,7 @@ function useCompSvg() {
 export function AnnotatePreview({ v, restartKey, preset }: PreviewProps) {
   const { ref, svg, fit } = useCompSvg();
   const parts = useRef<Array<SVGPathElement | null>>([]);
+  const wobbleId = `wob${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const kind = str({ ...preset.fixed, ...v }, 'kind', 'arrow');
   const S = num(v, 'size', 360);
   const SW = num(v, 'strokeWidth', 14);
@@ -110,10 +111,10 @@ export function AnnotatePreview({ v, restartKey, preset }: PreviewProps) {
             pathLength={1}
             strokeDasharray="0 1"
             transform={s.rot ? `rotate(${s.rot})` : undefined}
-            style={bool(v, 'boil', true) ? { filter: 'url(#pv-wobble)' } : undefined}
+            style={bool(v, 'boil', true) ? { filter: `url(#${wobbleId})` } : undefined}
           />
         ))}
-        <filter id="pv-wobble">
+        <filter id={wobbleId}>
           <feTurbulence type="turbulence" baseFrequency="0.03" numOctaves="2" seed="2" />
           <feDisplacementMap in="SourceGraphic" scale="4" />
         </filter>
@@ -424,8 +425,9 @@ export function ConfettiPreview({ v, restartKey, preset }: PreviewProps) {
         let y: number;
         if (rain) {
           const span = 1080 + 240;
-          y = p.y0 + p.vy * P * tt + 540 + 120;
-          y = y - Math.floor(y / span) * span - (540 + 120);
+          const edge = 540 + 120;
+          y = p.y0 + p.vy * P * tt;
+          if (y > edge) y = y - edge - Math.floor((y - edge) / span) * span - edge;
           x = p.x0 + 40 * Math.sin(tt * (p.flut / 3) + p.ph);
         } else {
           x = p.vx * P * tt * Math.exp(-tt * 0.6);

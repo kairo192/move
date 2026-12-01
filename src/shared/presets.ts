@@ -1198,7 +1198,7 @@ const TRANSITIONS_LIB: Preset[] = [
     fixed: { mode: 'inout' },
     params: [
       ...tx({ duration: 0.6, mode: false }),
-      num('angle', 'Rotation', 180, -1080, 1080, 5, '°', { group: G_LOOK, hint: 'Per half — total spin is twice this' }),
+      num('angle', 'Rotation', 180, -1080, 1080, 180, '°', { group: G_LOOK, hint: 'Per half, in half-turns — ends upright after twice this' }),
       num('zoom', 'Zoom dip', 20, 0, 90, 1, '%', { group: G_LOOK }),
       blurParam(),
     ],

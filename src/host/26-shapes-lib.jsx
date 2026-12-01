@@ -444,8 +444,9 @@
                     "var t = Math.max(time - inPoint - " + delay + ", 0);",
                     "var P = " + pow + " / 100;",
                     "var span = " + (H + 240) + ";",
-                    "var y = " + y0 + " + " + vy + " * P * t + " + (H / 2 + 120) + ";",
-                    "y = y - Math.floor(y / span) * span - " + (H / 2 + 120) + ";",
+                    "var EDGE = " + (H / 2 + 120) + ";",
+                    "var y = " + y0 + " + " + vy + " * P * t;",
+                    "if (y > EDGE) { y = y - EDGE; y = y - Math.floor(y / span) * span - EDGE; }",
                     "[" + x0 + " + " + (40 * u) + " * Math.sin(t * " + (flut / 3) + " + " + ph + "), y];"
                 ].join("\n");
             } else {

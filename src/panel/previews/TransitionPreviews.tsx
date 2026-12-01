@@ -370,10 +370,11 @@ export function WhipTransitionPreview({ v, restartKey }: PreviewProps) {
 
 export function SpinTransitionPreview({ v, restartKey }: PreviewProps) {
   const { ref, a, b } = useCamera({ ...v, mode: 'inout' }, restartKey, (c) => {
-    const ang = num(v, 'angle', 180);
+    const raw = num(v, 'angle', 180);
+    const ang = Math.round(raw / 180) * 180 || (raw < 0 ? -180 : 180); // same as host: whole half-turns
     const pi = c.aInE(0);
     const po = c.aOutE(0);
-    const rot = po > 0 ? -ang * (1 - po) : ang * pi;
+    const rot = po > 0 ? ang * (1 + po) : ang * pi;
     const bell = Math.sin(Math.PI * clamp(c.T / c.D));
     const sc = 1 - (num(v, 'zoom', 20) / 100) * bell;
     return { tf: `rotate(${rot}deg) scale(${sc * 1.9})`, blur: (num(v, 'shutter', 360) / 360) * bell * 9 };
