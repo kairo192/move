@@ -38,6 +38,14 @@
             setIf(p, "ADBE Vector Ellipse Size", spec.ellipse.size, spec.ellipse.sizeExpr);
             setIf(p, "ADBE Vector Ellipse Position", spec.ellipse.position, spec.ellipse.positionExpr);
         }
+        if (spec.paths) {
+            for (var pi = 0; pi < spec.paths.length; pi++) {
+                var pd = spec.paths[pi];
+                p = vectors.addProperty("ADBE Vector Shape - Group");
+                p.name = spec.name + " Path " + (pi + 1);
+                setIf(p, "ADBE Vector Shape", pd.vertices ? A.makeShape(pd.vertices, pd.closed) : undefined, pd.expr);
+            }
+        }
         if (spec.trim) {
             p = vectors.addProperty("ADBE Vector Filter - Trim");
             setIf(p, "ADBE Vector Trim Start", spec.trim.start, spec.trim.startExpr);
@@ -50,6 +58,7 @@
             setIf(p, "ADBE Vector Stroke Opacity", spec.stroke.opacity, spec.stroke.opacityExpr);
             setIf(p, "ADBE Vector Stroke Width", spec.stroke.width, spec.stroke.widthExpr);
             setIf(p, "ADBE Vector Stroke Line Cap", spec.stroke.cap);
+            setIf(p, "ADBE Vector Stroke Line Join", spec.stroke.join);
         }
         if (spec.fill) {
             p = vectors.addProperty("ADBE Vector Graphic - Fill");
@@ -61,16 +70,34 @@
             setIf(p, "ADBE Vector Repeater Copies", spec.repeater.copies);
             var rt = p.property("ADBE Vector Repeater Transform");
             setIf(rt, "ADBE Vector Repeater Position", spec.repeater.position);
+            setIf(rt, "ADBE Vector Repeater Rotation", spec.repeater.rotation);
+            setIf(rt, "ADBE Vector Repeater Scale", spec.repeater.scale);
+            setIf(rt, "ADBE Vector Repeater Opacity 1", spec.repeater.startOpacity);
+            setIf(rt, "ADBE Vector Repeater Opacity 2", spec.repeater.endOpacity);
         }
         if (spec.transform) {
             var tg = group.property("ADBE Vector Transform Group");
             var t = spec.transform;
+            setIf(tg, "ADBE Vector Anchor", t.anchor);
             setIf(tg, "ADBE Vector Position", t.position, t.positionExpr);
+            setIf(tg, "ADBE Vector Skew", t.skew);
             setIf(tg, "ADBE Vector Scale", t.scale, t.scaleExpr);
             setIf(tg, "ADBE Vector Rotation", t.rotation, t.rotationExpr);
             setIf(tg, "ADBE Vector Group Opacity", t.opacity, t.opacityExpr);
         }
         return spec.name;
+    };
+
+    /** Static open/closed polyline as an AE Shape (straight segments). */
+    A.makeShape = function (vertices, closed) {
+        var sh = new Shape();
+        var zeros = [];
+        for (var i = 0; i < vertices.length; i++) { zeros.push([0, 0]); }
+        sh.vertices = vertices;
+        sh.inTangents = zeros;
+        sh.outTangents = zeros;
+        sh.closed = !!closed;
+        return sh;
     };
 
     A.springControls = function (layer, label, params, withOut, outDefault) {
@@ -95,6 +122,8 @@
         A.set(fx, ["ADBE Drop Shadow-0004", "Distance"], 26 * u);
         A.set(fx, ["ADBE Drop Shadow-0005", "Softness"], 80 * u);
     };
+
+    A.newShapeRig = function (comp, params, name) { return newLayer(comp, params, name); };
 
     function newLayer(comp, params, name) {
         var layer = A.addShapeLayer(comp, A.PREFIX + name);

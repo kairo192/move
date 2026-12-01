@@ -62,9 +62,9 @@ export function rng(seed: number) {
 }
 
 /** A sample scene behind texture / glow previews. */
-export function SampleScene({ label = 'AURA' }: { label?: string }) {
+export function SampleScene({ label = 'AURA', alt = false }: { label?: string; alt?: boolean }) {
   return (
-    <div className="sample-scene" aria-hidden>
+    <div className={`sample-scene ${alt ? 'alt' : ''}`} aria-hidden>
       <div className="ss-sun" />
       <div className="ss-hill a" />
       <div className="ss-hill b" />

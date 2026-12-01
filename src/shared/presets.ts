@@ -8,7 +8,7 @@
  * share one action with different default parameters (e.g. glow looks).
  */
 
-export type Category = 'text' | 'shapes' | 'glow' | 'glass' | 'texture' | 'tools';
+export type Category = 'text' | 'transitions' | 'shapes' | 'glow' | 'glass' | 'texture' | 'tools';
 
 interface BaseParam {
   key: string;
@@ -52,7 +52,7 @@ export type Target =
   | 'new' //            always builds new layers
   | 'layers-or-adjustment' // selected layers, or a new adjustment layer
   | 'layers' //         requires selected layers
-  | 'keyed-properties' // requires selected properties with ≥2 keyframes
+  | 'keyed-properties' // requires selected properties (≥2 keyframes for spring/loop)
   | 'keyframes'; //     requires selected keyframes
 
 export interface Preset {
@@ -70,6 +70,7 @@ export interface Preset {
 
 export const CATEGORIES: Array<{ id: Category; label: string; blurb: string }> = [
   { id: 'text', label: 'Text', blurb: 'Per-character animators driven by live expression controls' },
+  { id: 'transitions', label: 'Transitions', blurb: 'Drop-in scene transitions at the playhead — cut your footage at the midpoint' },
   { id: 'shapes', label: 'Shapes', blurb: 'Fluid, spring-physics shape animations in a modern UI style' },
   { id: 'glow', label: 'Glow', blurb: 'Exponential multi-pass glow with one-knob controls' },
   { id: 'glass', label: 'Glass', blurb: 'Glassmorphism rigs with real backdrop blur' },
@@ -143,17 +144,18 @@ const basedOn = (def: string) =>
     ['lines', 'Lines'],
   ], { group: G_TIME });
 
-const easingParams = (def: 'expo' | 'quart' | 'back' | 'spring', stagger: number, duration: number): Param[] => [
+const easingParams = (def: 'expo' | 'quart' | 'back' | 'bounce' | 'spring', stagger: number, duration: number): Param[] => [
   num('stagger', 'Stagger', stagger, 0, 400, 1, 'ms', { group: G_TIME }),
   select('easing', 'Easing', def, [
     ['expo', 'Expo'],
     ['quart', 'Quart'],
     ['back', 'Back'],
+    ['bounce', 'Bounce'],
     ['spring', 'Spring'],
   ], { group: G_TIME }),
   num('duration', 'Duration', duration, 0.05, 6, 0.05, 's', {
     group: G_TIME,
-    showIf: { key: 'easing', equals: ['expo', 'quart', 'back'] },
+    showIf: { key: 'easing', equals: ['expo', 'quart', 'back', 'bounce'] },
   }),
   num('response', 'Response', 0.55, 0.1, 3, 0.01, 's', { group: G_TIME, showIf: { key: 'easing', equals: 'spring' } }),
   num('damping', 'Damping', 0.62, 0.1, 1, 0.01, '', { group: G_TIME, showIf: { key: 'easing', equals: 'spring' } }),
@@ -767,14 +769,400 @@ const TOOLS: Preset[] = [
   },
 ];
 
-export const PRESETS: Preset[] = [...TEXT, ...SHAPES, ...GLOW, ...GLASS, ...TEXTURE, ...TOOLS];
+// ═══════════════════════════════════════════════════════════ v1.1 additions
+
+// ──────────────────────────────────────────────────────────── TEXT (pro)
+const TEXT_PRO: Preset[] = [
+  {
+    id: 'text.maskRise',
+    action: 'text.maskRise',
+    category: 'text',
+    name: 'Mask Rise',
+    tagline: 'Lines slide up from behind an invisible edge',
+    tags: ['mask', 'reveal', 'editorial', 'clean'],
+    target: 'text-or-new',
+    params: [
+      ...textLayerParams('Stories that move.'),
+      basedOn('words'),
+      ...easingParams('expo', 70, 1.1),
+      ...delayOut(),
+      num('rise', 'Travel', 100, 10, 300, 1, '% height', { group: G_LOOK, hint: 'How far below the edge glyphs start' }),
+    ],
+  },
+  {
+    id: 'text.drop',
+    action: 'text.drop',
+    category: 'text',
+    name: 'Bounce Drop',
+    tagline: 'Letters fall in and bounce to rest',
+    tags: ['bounce', 'gravity', 'playful', 'fun'],
+    target: 'text-or-new',
+    params: [
+      ...textLayerParams('Drop it!', 140),
+      basedOn('chars'),
+      num('stagger', 'Stagger', 60, 0, 400, 1, 'ms', { group: G_TIME }),
+      num('duration', 'Duration', 1.1, 0.1, 6, 0.05, 's', { group: G_TIME }),
+      ...delayOut(),
+      num('height', 'Drop height', 320, 10, 3000, 1, 'px', { group: G_LOOK }),
+    ],
+    fixed: { easing: 'bounce' },
+  },
+  {
+    id: 'text.glitch',
+    action: 'text.glitch',
+    category: 'text',
+    name: 'Glitch Settle',
+    tagline: 'Digital jitter that resolves to clean type',
+    tags: ['glitch', 'tech', 'cyber', 'rgb'],
+    target: 'text-or-new',
+    params: [
+      ...textLayerParams('SYSTEM ONLINE', 110),
+      num('duration', 'Glitch time', 1.4, 0.1, 20, 0.05, 's', { group: G_TIME }),
+      num('delay', 'Delay', 0, 0, 10, 0.05, 's', { group: G_TIME }),
+      num('fps', 'Jitter rate', 15, 1, 60, 1, 'fps', { group: G_TIME }),
+      toggle('loop', 'Recurring bursts', false, { group: G_TIME, hint: 'Glitch again every few seconds' }),
+      num('intensity', 'Intensity', 60, 0, 1000, 1, 'px', { group: G_LOOK }),
+      num('density', 'Density', 45, 0, 100, 1, '%', { group: G_LOOK }),
+      color('accent', 'Glitch colour', '#00F0FF', { group: G_LOOK }),
+    ],
+  },
+  {
+    id: 'text.highlight',
+    action: 'text.highlight',
+    category: 'text',
+    name: 'Marker Highlight',
+    tagline: 'A highlighter stroke sweeps behind the words',
+    tags: ['highlight', 'kinetic', 'emphasis', 'social'],
+    target: 'text-or-new',
+    params: [
+      ...textLayerParams('Highlight this', 110).map((p): Param => (p.kind === 'color' && p.key === 'color' ? { ...p, default: '#111111' } : p)),
+      color('marker', 'Marker', '#FFD60A', { group: G_LOOK }),
+      num('coverage', 'Coverage', 55, 10, 140, 1, '% height', { group: G_LOOK }),
+      num('padding', 'Padding', 24, 0, 300, 1, 'px', { group: G_LOOK }),
+      num('skew', 'Slant', -6, -45, 45, 1, '°', { group: G_LOOK }),
+      num('roundness', 'Corner', 10, 0, 200, 1, 'px', { group: G_LOOK }),
+      num('duration', 'Duration', 0.7, 0.05, 6, 0.05, 's', { group: G_TIME }),
+      num('delay', 'Delay', 0.2, 0, 10, 0.05, 's', { group: G_TIME }),
+    ],
+  },
+  {
+    id: 'text.counter',
+    action: 'text.counter',
+    category: 'text',
+    name: 'Number Counter',
+    tagline: 'Counts up with easing, separators & units',
+    tags: ['number', 'stats', 'data', 'count'],
+    target: 'text-or-new',
+    params: [
+      num('fontSize', 'Font size', 160, 12, 400, 1, 'px', { group: G_TEXT }),
+      color('color', 'Fill', '#FFFFFF', { group: G_TEXT }),
+      text('font', 'Font', '', { group: G_TEXT, placeholder: 'Default font', hint: 'PostScript name, e.g. Inter-Bold' }),
+      num('from', 'From', 0, -1e9, 1e9, 1, '', { group: 'Value' }),
+      num('to', 'To', 25000, -1e9, 1e9, 1, '', { group: 'Value' }),
+      num('decimals', 'Decimals', 0, 0, 6, 1, '', { group: 'Value' }),
+      text('prefix', 'Prefix', '$', { group: 'Value' }),
+      text('suffix', 'Suffix', '+', { group: 'Value' }),
+      select('separator', 'Thousands', 'comma', [
+        ['comma', '1,000'],
+        ['space', '1 000'],
+        ['none', '1000'],
+      ], { group: 'Value' }),
+      num('duration', 'Duration', 2.2, 0.05, 30, 0.05, 's', { group: G_TIME }),
+      num('delay', 'Delay', 0, 0, 10, 0.05, 's', { group: G_TIME }),
+    ],
+  },
+];
+
+// ───────────────────────────────────────────────────────────── TRANSITIONS
+const transitionMode = (def = 'inout') =>
+  select('mode', 'Mode', def, [
+    ['inout', 'Cover → Reveal'],
+    ['in', 'Cover only'],
+    ['out', 'Reveal only'],
+  ], { group: G_TIME });
+
+const TRANSITIONS: Preset[] = [
+  {
+    id: 'transition.circle',
+    action: 'transition.circle',
+    category: 'transitions',
+    name: 'Circle Reveal',
+    tagline: 'Two-tone iris that covers and reveals',
+    tags: ['circle', 'iris', 'wipe', 'clean'],
+    target: 'new',
+    params: [
+      num('duration', 'Duration', 1.2, 0.1, 10, 0.05, 's', { group: G_TIME }),
+      transitionMode(),
+      select('origin', 'Origin', 'center', [
+        ['center', 'Center'],
+        ['left', 'Left'],
+        ['right', 'Right'],
+        ['bottom', 'Bottom'],
+      ], { group: G_LOOK }),
+      color('colorA', 'Colour A', '#7C5CFF', { group: G_LOOK }),
+      color('colorB', 'Colour B', '#0B0B12', { group: G_LOOK }),
+      num('offset', 'Layer offset', 0.12, 0, 1, 0.01, 's', { group: G_TIME }),
+    ],
+  },
+  {
+    id: 'transition.panels',
+    action: 'transition.panels',
+    category: 'transitions',
+    name: 'Panel Slide',
+    tagline: 'Stacked colour panels sweep across',
+    tags: ['slide', 'panels', 'wipe', 'bold'],
+    target: 'new',
+    params: [
+      num('duration', 'Duration', 1.1, 0.1, 10, 0.05, 's', { group: G_TIME }),
+      transitionMode(),
+      select('direction', 'Direction', 'right', [
+        ['right', '→'],
+        ['left', '←'],
+        ['down', '↓'],
+        ['up', '↑'],
+      ], { group: G_LOOK }),
+      color('color1', 'Panel 1', '#FF5F8F', { group: G_LOOK }),
+      color('color2', 'Panel 2', '#FFC24B', { group: G_LOOK }),
+      color('color3', 'Panel 3', '#121218', { group: G_LOOK }),
+      num('stagger', 'Stagger', 0.07, 0, 1, 0.01, 's', { group: G_TIME }),
+    ],
+  },
+  {
+    id: 'transition.blinds',
+    action: 'transition.blinds',
+    category: 'transitions',
+    name: 'Shutter Blinds',
+    tagline: 'Staggered bars close, then open',
+    tags: ['bars', 'stripes', 'stagger', 'graphic'],
+    target: 'new',
+    params: [
+      num('duration', 'Duration', 1.2, 0.1, 10, 0.05, 's', { group: G_TIME }),
+      transitionMode(),
+      num('bars', 'Bars', 8, 2, 40, 1, '', { group: G_LOOK }),
+      select('orientation', 'Bars', 'horizontal', [
+        ['horizontal', 'Horizontal'],
+        ['vertical', 'Vertical'],
+      ], { group: G_LOOK }),
+      color('colorA', 'Colour', '#16161D', { group: G_LOOK }),
+      color('colorB', 'Alt colour', '#22D3EE', { group: G_LOOK }),
+      toggle('alternate', 'Alternate colours', true, { group: G_LOOK }),
+      num('stagger', 'Stagger', 0.035, 0, 0.5, 0.005, 's', { group: G_TIME }),
+    ],
+  },
+  {
+    id: 'transition.zoom',
+    action: 'transition.zoom',
+    category: 'transitions',
+    name: 'Zoom Punch',
+    tagline: 'Motion-blurred zoom-through with a flash',
+    tags: ['zoom', 'punch', 'energetic', 'motion blur'],
+    target: 'new',
+    fixed: { mode: 'inout' },
+    params: [
+      num('duration', 'Duration', 0.6, 0.1, 5, 0.05, 's', { group: G_TIME }),
+      num('scale', 'Zoom amount', 320, 110, 2000, 5, '%', { group: G_LOOK }),
+      num('twist', 'Twist', 12, -180, 180, 1, '°', { group: G_LOOK }),
+      num('flash', 'Flash', 55, 0, 100, 1, '%', { group: G_LOOK }),
+      num('shutter', 'Motion blur', 360, 0, 720, 10, '°', { group: G_LOOK }),
+    ],
+  },
+  {
+    id: 'transition.glitch',
+    action: 'transition.glitch',
+    category: 'transitions',
+    name: 'Glitch Cut',
+    tagline: 'Digital tear & shift across the cut',
+    tags: ['glitch', 'digital', 'tech', 'cut'],
+    target: 'new',
+    fixed: { mode: 'inout' },
+    params: [
+      num('duration', 'Duration', 0.5, 0.1, 5, 0.05, 's', { group: G_TIME }),
+      num('intensity', 'Intensity', 70, 0, 100, 1, '%', { group: G_LOOK }),
+      num('fps', 'Jitter rate', 18, 1, 60, 1, 'fps', { group: G_TIME }),
+      num('noise', 'Noise', 25, 0, 100, 1, '%', { group: G_LOOK }),
+    ],
+  },
+  {
+    id: 'transition.swipe',
+    action: 'transition.swipe',
+    category: 'transitions',
+    name: 'Diagonal Swipe',
+    tagline: 'Angled band with accent edges',
+    tags: ['diagonal', 'swipe', 'sport', 'dynamic'],
+    target: 'new',
+    fixed: { mode: 'inout' },
+    params: [
+      num('duration', 'Duration', 1.0, 0.1, 10, 0.05, 's', { group: G_TIME }),
+      num('angle', 'Angle', 20, -80, 80, 1, '°', { group: G_LOOK }),
+      color('color', 'Band', '#0E0E14', { group: G_LOOK }),
+      color('accent', 'Accent', '#B6FF3B', { group: G_LOOK }),
+      num('accentWidth', 'Accent width', 60, 0, 600, 1, 'px', { group: G_LOOK }),
+    ],
+  },
+];
+
+// ─────────────────────────────────────────────────────────── SHAPES (pro)
+const SHAPES_PRO: Preset[] = [
+  {
+    id: 'shape.blob',
+    action: 'shape.blob',
+    category: 'shapes',
+    name: 'Liquid Blob',
+    tagline: 'Organic, ever-morphing gradient blob',
+    tags: ['organic', 'morph', 'gradient', 'loop'],
+    target: 'new',
+    params: [
+      num('radius', 'Radius', 260, 10, 2000, 1, 'px', { group: G_LOOK }),
+      num('wobble', 'Wobble', 18, 0, 60, 1, '%', { group: G_LOOK }),
+      num('points', 'Lobes', 8, 4, 16, 1, '', { group: G_LOOK }),
+      color('colorA', 'Colour A', '#22D3EE', { group: G_LOOK }),
+      color('colorB', 'Colour B', '#8B5CF6', { group: G_LOOK }),
+      num('speed', 'Morph speed', 0.6, 0, 5, 0.05, '', { group: G_MOTION }),
+      ...springParams(0.7, 0.6),
+    ],
+  },
+  {
+    id: 'shape.burst',
+    action: 'shape.burst',
+    category: 'shapes',
+    name: 'Spark Burst',
+    tagline: 'Radial rays and sparks pop outward',
+    tags: ['burst', 'celebrate', 'accent', 'like'],
+    target: 'new',
+    params: [
+      num('rays', 'Rays', 10, 3, 36, 1, '', { group: G_LOOK }),
+      num('inner', 'Inner radius', 70, 0, 1000, 1, 'px', { group: G_LOOK }),
+      num('outer', 'Outer radius', 210, 10, 3000, 1, 'px', { group: G_LOOK }),
+      num('strokeWidth', 'Stroke', 12, 1, 100, 0.5, 'px', { group: G_LOOK }),
+      color('color', 'Rays', '#FFD60A', { group: G_LOOK }),
+      color('sparkColor', 'Sparks', '#FF5F8F', { group: G_LOOK }),
+      num('duration', 'Duration', 0.8, 0.1, 5, 0.05, 's', { group: G_MOTION }),
+      num('delay', 'Delay', 0, 0, 10, 0.05, 's', { group: G_MOTION }),
+      toggle('loop', 'Loop', true, { group: G_MOTION }),
+      num('period', 'Loop every', 1.6, 0.2, 20, 0.05, 's', { group: G_MOTION, showIf: { key: 'loop', equals: true } }),
+    ],
+  },
+  {
+    id: 'shape.orbit',
+    action: 'shape.orbit',
+    category: 'shapes',
+    name: 'Comet Spinner',
+    tagline: 'A comet-trail loader with eased laps',
+    tags: ['loader', 'spinner', 'loop', 'trail'],
+    target: 'new',
+    params: [
+      num('radius', 'Radius', 90, 5, 1000, 1, 'px', { group: G_LOOK }),
+      num('dot', 'Dot size', 26, 1, 200, 1, 'px', { group: G_LOOK }),
+      num('trail', 'Trail length', 14, 2, 40, 1, 'copies', { group: G_LOOK }),
+      color('color', 'Colour', '#FFFFFF', { group: G_LOOK }),
+      num('speed', 'Laps / sec', 0.8, 0.05, 5, 0.05, '', { group: G_MOTION }),
+      toggle('eased', 'Eased laps', true, { group: G_MOTION }),
+    ],
+  },
+  {
+    id: 'shape.check',
+    action: 'shape.check',
+    category: 'shapes',
+    name: 'Success Check',
+    tagline: 'Ring draws, disc pops, tick strokes in',
+    tags: ['success', 'done', 'ui', 'confirm'],
+    target: 'new',
+    params: [
+      select('icon', 'Icon', 'check', [
+        ['check', '✓ Check'],
+        ['cross', '✕ Cross'],
+      ], { group: G_LOOK }),
+      num('size', 'Size', 260, 20, 2000, 1, 'px', { group: G_LOOK }),
+      color('color', 'Colour', '#30D158', { group: G_LOOK }),
+      color('iconColor', 'Icon', '#FFFFFF', { group: G_LOOK }),
+      ...springParams(0.5, 0.55),
+    ],
+  },
+  {
+    id: 'shape.equalizer',
+    action: 'shape.equalizer',
+    category: 'shapes',
+    name: 'Equalizer',
+    tagline: 'Living audio bars with gradient',
+    tags: ['audio', 'music', 'bars', 'loop'],
+    target: 'new',
+    params: [
+      num('bars', 'Bars', 9, 2, 40, 1, '', { group: G_LOOK }),
+      num('barWidth', 'Bar width', 22, 1, 200, 1, 'px', { group: G_LOOK }),
+      num('gap', 'Gap', 14, 0, 200, 1, 'px', { group: G_LOOK }),
+      num('height', 'Max height', 240, 10, 2000, 1, 'px', { group: G_LOOK }),
+      color('colorA', 'Colour A', '#FF5F8F', { group: G_LOOK }),
+      color('colorB', 'Colour B', '#7C5CFF', { group: G_LOOK }),
+      select('align', 'Align', 'center', [
+        ['center', 'Mirrored'],
+        ['bottom', 'Bottom'],
+      ], { group: G_LOOK }),
+      num('speed', 'Energy', 1, 0.1, 5, 0.05, '', { group: G_MOTION }),
+    ],
+  },
+  {
+    id: 'shape.typing',
+    action: 'shape.typing',
+    category: 'shapes',
+    name: 'Typing Bubble',
+    tagline: 'Chat bubble pops in with pulsing dots',
+    tags: ['chat', 'message', 'ui', 'social'],
+    target: 'new',
+    params: [
+      num('width', 'Width', 180, 40, 2000, 1, 'px', { group: G_LOOK }),
+      color('bubble', 'Bubble', '#E9E9EB', { group: G_LOOK }),
+      color('dots', 'Dots', '#8E8E93', { group: G_LOOK }),
+      num('speed', 'Pulse speed', 1.4, 0.1, 6, 0.05, 'Hz', { group: G_MOTION }),
+      ...springParams(0.5, 0.6),
+    ],
+  },
+];
+
+// ───────────────────────────────────────────────────────────── TOOLS (pro)
+const TOOLS_PRO: Preset[] = [
+  {
+    id: 'tools.stagger',
+    action: 'tools.stagger',
+    category: 'tools',
+    name: 'Stagger Layers',
+    tagline: 'Cascade selected layers in time',
+    tags: ['sequence', 'offset', 'timing', 'layers'],
+    target: 'layers',
+    params: [
+      num('step', 'Step', 4, -120, 120, 1, 'frames', { group: G_TIME }),
+      select('order', 'Order', 'selection', [
+        ['selection', 'Selection'],
+        ['top', 'Top → down'],
+        ['bottom', 'Bottom → up'],
+        ['random', 'Random'],
+      ], { group: G_TIME }),
+    ],
+  },
+  {
+    id: 'tools.wiggle',
+    action: 'tools.wiggle',
+    category: 'tools',
+    name: 'Smart Wiggle',
+    tagline: 'Wiggle with live sliders & seamless loop',
+    tags: ['wiggle', 'shake', 'expression', 'loop'],
+    target: 'keyed-properties',
+    params: [
+      num('frequency', 'Frequency', 2, 0, 30, 0.1, 'Hz', { group: G_MOTION }),
+      num('amplitude', 'Amplitude', 30, 0, 2000, 1, '', { group: G_MOTION }),
+      toggle('loop', 'Seamless loop', true, { group: G_MOTION }),
+      num('loopDuration', 'Loop length', 3, 0.2, 60, 0.1, 's', { group: G_MOTION, showIf: { key: 'loop', equals: true } }),
+    ],
+  },
+];
+
+export const PRESETS: Preset[] = [...TEXT, ...TEXT_PRO, ...TRANSITIONS, ...SHAPES, ...SHAPES_PRO, ...GLOW, ...GLASS, ...TEXTURE, ...TOOLS, ...TOOLS_PRO];
 
 export const TARGET_HINT: Record<Target, string> = {
   'text-or-new': 'Applies to selected text layers — or creates a new text layer',
   new: 'Builds new layers in the active composition',
   'layers-or-adjustment': 'Applies to selected layers — or a new adjustment layer',
   layers: 'Applies to the selected layers',
-  'keyed-properties': 'Select properties that have 2+ keyframes',
+  'keyed-properties': 'Select the properties to drive (spring & loop need 2+ keyframes)',
   keyframes: 'Select keyframes in the timeline',
 };
 

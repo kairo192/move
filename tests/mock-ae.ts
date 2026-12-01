@@ -162,6 +162,34 @@ export const EFFECTS: Record<string, GroupDef> = {
     ['Opacity', 'OneD', 100],
     ['Blending Mode', 'OneD', 1, { min: 1, max: 20, int: true }],
   ]),
+  'ADBE Geometry2': numbered('ADBE Geometry2', 'Transform', [
+    ['Anchor Point', 'TwoD_SPATIAL', [960, 540]],
+    ['Position', 'TwoD_SPATIAL', [960, 540]],
+    ['Uniform Scale', 'OneD', 1, { min: 0, max: 1, int: true }],
+    ['Scale Height', 'OneD', 100, { min: -10000, max: 10000 }],
+    ['Scale Width', 'OneD', 100, { min: -10000, max: 10000 }],
+    ['Skew', 'OneD', 0],
+    ['Skew Axis', 'OneD', 0],
+    ['Rotation', 'OneD', 0],
+    ['Opacity', 'OneD', 100, { min: 0, max: 100 }],
+    ["Use Composition's Shutter Angle", 'OneD', 1, { min: 0, max: 1, int: true }],
+    ['Shutter Angle', 'OneD', 0, { min: 0, max: 720 }],
+    ['Sampling', 'OneD', 1, { min: 1, max: 2, int: true }],
+  ]),
+  'ADBE Offset': numbered('ADBE Offset', 'Offset', [
+    ['Shift Center To', 'TwoD_SPATIAL', [960, 540]],
+    ['Blend With Original', 'OneD', 0, { min: 0, max: 100 }],
+  ]),
+  'ADBE Wave Warp': numbered('ADBE Wave Warp', 'Wave Warp', [
+    ['Wave Type', 'OneD', 1, { min: 1, max: 9, int: true }],
+    ['Wave Height', 'OneD', 10, { min: -10000, max: 10000 }],
+    ['Wave Width', 'OneD', 40, { min: 1, max: 10000 }],
+    ['Direction', 'OneD', 90],
+    ['Wave Speed', 'OneD', 1],
+    ['Pinning', 'OneD', 1, { min: 1, max: 8, int: true }],
+    ['Phase', 'OneD', 0],
+    ['Antialiasing (Best Quality)', 'OneD', 1, { min: 1, max: 3, int: true }],
+  ]),
   'ADBE Turbulent Displace': numbered('ADBE Turbulent Displace', 'Turbulent Displace', [
     ['Displacement', 'OneD', 1, { min: 1, max: 9, int: true }],
     ['Amount', 'OneD', 50, { min: -10000, max: 10000 }],
@@ -216,6 +244,7 @@ const SHAPE_ITEMS = [
   'ADBE Vector Group',
   'ADBE Vector Shape - Rect',
   'ADBE Vector Shape - Ellipse',
+  'ADBE Vector Shape - Group',
   'ADBE Vector Graphic - Fill',
   'ADBE Vector Graphic - Stroke',
   'ADBE Vector Filter - Trim',
@@ -271,6 +300,11 @@ export const ADDABLE: Record<string, () => Def> = {
       popup('ADBE Vector Shape Direction', 'Shape Direction', 1, 3),
       P('ADBE Vector Ellipse Size', 'Size', 'TwoD', [100, 100]),
       P('ADBE Vector Ellipse Position', 'Position', 'TwoD_SPATIAL', [0, 0]),
+    ]),
+  'ADBE Vector Shape - Group': () =>
+    NG('ADBE Vector Shape - Group', 'Path 1', [
+      popup('ADBE Vector Shape Direction', 'Shape Direction', 1, 3),
+      P('ADBE Vector Shape', 'Path', 'SHAPE'),
     ]),
   'ADBE Vector Graphic - Fill': () =>
     NG('ADBE Vector Graphic - Fill', 'Fill 1', [
@@ -527,6 +561,18 @@ export class PropHandle {
   get numProperties() {
     const n = this.c();
     return n.def.kind === 'prop' ? undefined : n.children.length;
+  }
+  get propertyDepth() {
+    let d = 0;
+    for (let n = this.c(); n.parent; n = n.parent) d++;
+    return d;
+  }
+  propertyGroup(levels = 1): PropHandle | MLayer | null {
+    let n: MNode | null = this.c();
+    for (let i = 0; i < levels && n; i++) n = n.parent;
+    if (!n) return null;
+    if (!n.parent) return n.layer; // the layer root
+    return new PropHandle(n, [], this.world);
   }
   get parentProperty(): PropHandle | null {
     const n = this.c();

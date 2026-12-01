@@ -133,8 +133,18 @@ export class ExpressionRunner {
       add: (a: unknown, b: unknown) => vec(a, 'add').map((x, i) => x + (vec(b, 'add')[i] ?? 0)),
       sub: (a: unknown, b: unknown) => vec(a, 'sub').map((x, i) => x - (vec(b, 'sub')[i] ?? 0)),
       clamp: (v: number, a: number, b: number) => Math.min(b, Math.max(a, v)),
-      linear: (t: number, a: number, b: number, v0?: number, v1?: number) =>
-        v0 === undefined ? lin(t, 0, 1, a, b) : lin(t, a, b, v0, v1!),
+      linear: (t: number, a: unknown, b: unknown, v0?: unknown, v1?: unknown) => {
+        const [t0, t1, A0, A1] = v0 === undefined ? [0, 1, a, b] : [a as number, b as number, v0, v1];
+        if (Array.isArray(A0)) return (A0 as number[]).map((x, i) => lin(t, t0, t1, x, vec(A1, 'linear')[i]));
+        return lin(t, t0, t1, A0 as number, A1 as number);
+      },
+      createPath: (points: unknown, ins: unknown, outs: unknown, closed: unknown) => {
+        const arrs = [points, ins, outs].map((x) => vec(x, 'createPath') as unknown as number[][]);
+        if (!arrs.every((a) => a.length === arrs[0].length)) throw new Error('createPath: points/tangents length mismatch');
+        if (!arrs.every((a) => a.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite))))
+          throw new Error('createPath: non-finite point');
+        return { __path: true, points: arrs[0], closed: !!closed };
+      },
       random,
       seedRandom: () => undefined,
       posterizeTime: (fps: number) => {
@@ -181,6 +191,10 @@ export class ExpressionRunner {
     };
     if (def.vt === 'TEXT_DOCUMENT') {
       if (typeof r !== 'string') bad('expected a string');
+      return;
+    }
+    if (def.vt === 'SHAPE') {
+      if (!r || typeof r !== 'object' || !(r as { __path?: boolean }).__path) bad('expected createPath() result');
       return;
     }
     const dims = DIMS[def.vt];

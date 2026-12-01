@@ -4,7 +4,7 @@ import { useLoop } from '../lib/ticker';
 import { Stage, bool, num, str, useStage, type PreviewProps } from './common';
 
 /** Spring clock shared by the spring-driven rigs — same as AURA.motionHeader. */
-function springClock(v: PreviewProps['v'], t: number, opts: { out?: boolean; hold?: number; extra?: number } = {}) {
+export function springClock(v: PreviewProps['v'], t: number, opts: { out?: boolean; hold?: number; extra?: number } = {}) {
   const resp = num(v, 'response', 0.55);
   const damp = num(v, 'damping', 0.6);
   const delay = num(v, 'delay', 0);
@@ -20,7 +20,7 @@ function springClock(v: PreviewProps['v'], t: number, opts: { out?: boolean; hol
 }
 
 const px = (n: number) => `${n}px`;
-function put(el: HTMLElement | null, x: number, y: number, rest = '') {
+export function put(el: HTMLElement | null, x: number, y: number, rest = '') {
   if (el) el.style.transform = `translate(-50%, -50%) translate(${px(x)}, ${px(y)}) ${rest}`;
 }
 

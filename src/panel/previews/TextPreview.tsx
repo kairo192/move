@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { clamp, mixHex, progress, type EaseKind } from '../../shared/motion';
+import { clamp, ease, mixHex, progress, type EaseKind } from '../../shared/motion';
+import type { ParamValues } from '../../shared/presets';
 import { useLoop } from '../lib/ticker';
 import { Stage, num, rng, str, bool, useStage, type PreviewProps } from './common';
 
@@ -21,6 +22,23 @@ const CHARSETS: Record<string, string> = {
   symbols: '!<>-_\\/[]{}=+*^?#%&@$',
 };
 
+const px = (n: number) => `${n}px`;
+
+/** Same formatting as the host's counter expression. */
+function formatCount(v: ParamValues, value: number): string {
+  const dec = Math.round(clamp(num(v, 'decimals', 0), 0, 6));
+  const sep = ({ comma: ',', space: ' ', none: '' } as Record<string, string>)[str(v, 'separator', 'comma')] ?? ',';
+  let s = value.toFixed(dec);
+  if (sep) {
+    const parts = s.split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+    s = parts.join('.');
+  }
+  const pre = typeof v.prefix === 'string' ? v.prefix : '';
+  const suf = typeof v.suffix === 'string' ? v.suffix : '';
+  return pre + s + suf;
+}
+
 export function TextPreview({ preset, v, restartKey }: PreviewProps) {
   const { ref: stage, k, size } = useStage();
   const box = useRef<HTMLDivElement>(null);
@@ -28,8 +46,10 @@ export function TextPreview({ preset, v, restartKey }: PreviewProps) {
   const fit = useRef(1);
   const id = preset.id;
   const text = str(v, 'text', 'Aura');
-  const basedOn = id === 'text.typewriter' || id === 'text.trackingIn' || id === 'text.wave' || id === 'text.shimmer' ? 'chars' : str(v, 'basedOn', 'chars');
-  const units = useMemo(() => (id === 'text.decode' ? [{ s: text, idx: 0 }] : split(text, basedOn)), [text, basedOn, id]);
+  const whole = id === 'text.decode' || id === 'text.counter' || id === 'text.highlight';
+  const basedOn = ['text.typewriter', 'text.trackingIn', 'text.wave', 'text.shimmer', 'text.glitch'].includes(id) ? 'chars' : str(v, 'basedOn', 'chars');
+  const units = useMemo(() => (whole ? [{ s: id === 'text.counter' ? formatCount(v, num(v, 'to', 25000)) : text, idx: 0 }] : split(text, basedOn)), [text, basedOn, id, whole, v]);
+  const marker = useRef<HTMLElement>(null);
   const count = Math.max(1, units.reduce((m, u) => Math.max(m, u.idx + 1), 0));
 
   // Fit text to the stage width.
@@ -54,6 +74,62 @@ export function TextPreview({ preset, v, restartKey }: PreviewProps) {
       const kk = k.current * fit.current;
       const color = str(v, 'color', '#FFFFFF');
       el.style.color = color;
+
+      // ── v1.1 effects
+      if (id === 'text.counter') {
+        const dur = Math.max(num(v, 'duration', 2.2), 0.01);
+        const delay = num(v, 'delay', 0);
+        const cycle = delay + dur + 1.4;
+        const p = ease.expo(((t % cycle) - delay) / dur);
+        const s = spans.current[0];
+        if (s) s.textContent = formatCount(v, num(v, 'from', 0) + (num(v, 'to', 25000) - num(v, 'from', 0)) * p);
+        return;
+      }
+      if (id === 'text.highlight') {
+        const dur = Math.max(num(v, 'duration', 0.7), 0.01);
+        const delay = num(v, 'delay', 0.2);
+        const cycle = delay + dur + 1.6;
+        const p = ease.expo(((t % cycle) - delay) / dur);
+        const m = marker.current;
+        if (m) {
+          const pad = num(v, 'padding', 24) * kk;
+          const cov = num(v, 'coverage', 55) / 100;
+          m.style.left = m.style.right = px(-pad);
+          m.style.height = `${cov * 100}%`;
+          m.style.bottom = '-6%';
+          m.style.background = str(v, 'marker', '#FFD60A');
+          m.style.borderRadius = px(num(v, 'roundness', 10) * kk);
+          m.style.transform = `skewX(${-num(v, 'skew', -6)}deg) scaleX(${p})`;
+        }
+        return;
+      }
+      if (id === 'text.glitch') {
+        const DUR = Math.max(num(v, 'duration', 1.4), 0.01);
+        const tl = t - num(v, 'delay', 0);
+        let env: number;
+        if (bool(v, 'loop', false)) {
+          const cyc = DUR + 2.5;
+          const lt = tl - Math.floor(tl / cyc) * cyc;
+          env = tl < 0 ? 0 : lt < DUR ? 1 - lt / DUR : 0;
+        } else {
+          const cyc = DUR + 1.5;
+          const lt = tl % cyc;
+          env = lt < 0 || lt > DUR ? 0 : 1 - lt / DUR;
+        }
+        const f = Math.floor(t * num(v, 'fps', 15));
+        const den = num(v, 'density', 45) / 100;
+        const accent = str(v, 'accent', '#00F0FF');
+        units.forEach((u, i) => {
+          const s = spans.current[i];
+          if (!s || u.idx < 0) return;
+          const r = rng(u.idx * 7919 + f + 1);
+          const on = r() < den * env * 1.6 ? 1 : 0;
+          const amt = on * (r() * 2 - 1);
+          s.style.transform = `translateX(${num(v, 'intensity', 60) * kk * amt}px) skewX(${-25 * amt}deg)`;
+          s.style.color = r() < den * env ? accent : color;
+        });
+        return;
+      }
 
       // ── looping effects
       if (id === 'text.wave') {
@@ -105,7 +181,7 @@ export function TextPreview({ preset, v, restartKey }: PreviewProps) {
 
       // ── staggered reveals (identical math to AURA.revealExpr)
       const kind: EaseKind =
-        id === 'text.typewriter' ? 'step' : id === 'text.pop' ? 'spring' : ((str(v, 'easing', 'expo') as EaseKind) ?? 'expo');
+        id === 'text.typewriter' ? 'step' : id === 'text.pop' ? 'spring' : id === 'text.drop' ? 'bounce' : ((str(v, 'easing', 'expo') as EaseKind) ?? 'expo');
       const stagger = id === 'text.trackingIn' ? 0 : num(v, 'stagger', 35) / 1000;
       const dur = num(v, 'duration', 1);
       const resp = num(v, 'response', 0.55);
@@ -142,6 +218,13 @@ export function TextPreview({ preset, v, restartKey }: PreviewProps) {
             s.style.filter = b > 0.05 ? `blur(${b}px)` : 'none';
             break;
           }
+          case 'text.maskRise':
+            s.style.transform = `translateY(${(num(v, 'rise', 100) / 100) * 1.05 * a}em)`;
+            s.style.opacity = '1';
+            break;
+          case 'text.drop':
+            s.style.transform = `translateY(${-num(v, 'height', 320) * kk * a}px)`;
+            break;
           case 'text.pop':
             s.style.transform = `translateY(${num(v, 'rise', 40) * kk * a}px) rotate(${num(v, 'rotation', 14) * a}deg) scale(${Math.max(0, 1 - a)})`;
             break;
@@ -160,8 +243,9 @@ export function TextPreview({ preset, v, restartKey }: PreviewProps) {
   );
 
   return (
-    <Stage stageRef={stage}>
-      <div ref={box} className="preview-text">
+    <Stage stageRef={stage} className={id === 'text.highlight' ? 'light-stage' : ''}>
+      <div ref={box} className={`preview-text ${id === 'text.maskRise' ? 'pv-mask' : ''} ${id === 'text.highlight' ? 'marked' : ''}`}>
+        {id === 'text.highlight' && <i ref={marker} className="pv-marker" />}
         {units.map((u, i) => (
           <span
             key={`${i}-${u.s}`}

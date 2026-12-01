@@ -1,10 +1,11 @@
-import { Brush, Layers, Shapes, Sparkles, Star, Type, Wrench, type LucideIcon } from 'lucide-react';
+import { Brush, Clapperboard, Layers, Shapes, Sparkles, Star, Type, Wrench, type LucideIcon } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import type { Category } from '../../shared/presets';
 import { hexToRgb } from '../../shared/motion';
 
 export const CAT_COLOR: Record<Category | 'favorites', string> = {
   text: '#A78BFA',
+  transitions: '#FB7185',
   shapes: '#60A5FA',
   glow: '#F472B6',
   glass: '#22D3EE',
@@ -15,6 +16,7 @@ export const CAT_COLOR: Record<Category | 'favorites', string> = {
 
 export const CAT_ICON: Record<Category | 'favorites', LucideIcon> = {
   text: Type,
+  transitions: Clapperboard,
   shapes: Shapes,
   glow: Sparkles,
   glass: Layers,

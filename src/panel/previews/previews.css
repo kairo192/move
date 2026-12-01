@@ -140,3 +140,88 @@
 .ins-stage .pv-list div {
   font-size: 13px;
 }
+
+/* ── v1.1 ─────────────────────────────────────────────────────────── */
+.sample-scene.alt {
+  background: linear-gradient(180deg, #0b3d5c 0%, #0f6e8c 40%, #23b5a8 75%, #c9f27c 100%);
+}
+.sample-scene.alt .ss-sun {
+  background: radial-gradient(circle at 50% 45%, #ffffff, #c7f9ff 55%, #6be3ff);
+  box-shadow: 0 0 40px rgba(150, 240, 255, 0.6);
+  width: 22%;
+  left: 70%;
+  top: 30%;
+}
+.sample-scene.alt .ss-hill.a {
+  background: #0f4d4a;
+}
+.sample-scene.alt .ss-hill.b {
+  background: #0a2f33;
+}
+.pv-fill {
+  position: absolute;
+  inset: 0;
+}
+.pv-mask {
+  overflow: hidden;
+  padding: 0.12em 0.35em 0.06em;
+}
+.pv-marker {
+  position: absolute;
+  z-index: -1;
+  transform-origin: left center;
+}
+.preview-text.marked {
+  isolation: isolate;
+}
+.light-stage {
+  background: radial-gradient(120% 120% at 50% 30%, #fbfbfd, #e9e9ef) !important;
+}
+.pv-chip {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(10, 10, 14, 0.55);
+  color: #fff;
+  font: 600 9px var(--mono);
+  letter-spacing: 0.06em;
+}
+.ins-stage .pv-chip {
+  font-size: 11px;
+  left: auto;
+  right: 90px;
+  bottom: 10px;
+}
+.pv-bubble i {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--b);
+}
+.pv-bubble .t1 {
+  width: calc(var(--bh) * 0.3);
+  height: calc(var(--bh) * 0.3);
+  left: calc(var(--bh) * 0.01);
+  bottom: calc(var(--bh) * -0.05);
+}
+.pv-bubble .t2 {
+  width: calc(var(--bh) * 0.14);
+  height: calc(var(--bh) * 0.14);
+  left: calc(var(--bh) * -0.13);
+  bottom: calc(var(--bh) * -0.15);
+}
+.pv-timeline {
+  position: absolute;
+  inset: 14% 12%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 12px);
+}
+.pv-timeline div {
+  height: 13%;
+  width: 46%;
+  border-radius: 4px;
+  opacity: 0.85;
+}

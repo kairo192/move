@@ -70,6 +70,7 @@
         return out;
     }
     A.textTargets = textTargets;
+    A.createTextLayer = createTextLayer;
 
     /** "Aura Fade Up", or "Aura Fade Up 2" if already used on this layer. */
     function uniquePrefix(layer, base) {
@@ -119,15 +120,19 @@
         A.set(sel, ["ADBE Text Expressible Amount", "Amount"], null, amountExpr);
     }
 
+    A.textUniquePrefix = function (layer, base) { return uniquePrefix(layer, base); };
+    A.addTextAnimator = function (layer, name, props, basedOn, amountExpr) { addAnimator(layer, name, props, basedOn, amountExpr); };
+    A.BASED_ON = BASED_ON;
+
     // ------------------------------------------------------------- reveals
     /**
      * Generic staggered reveal.
      * buildProps(params, u) → animator property list (the "hidden" state).
      */
-    function reveal(comp, params, title, buildProps, forcedKind) {
+    function reveal(comp, params, title, buildProps, forcedKind, post) {
         var layers = textTargets(comp, params);
         var u = A.unit(comp);
-        var kind = forcedKind || A.oneOf(params.easing, ["expo", "quart", "back", "spring"], "expo");
+        var kind = forcedKind || A.oneOf(params.easing, ["expo", "quart", "back", "bounce", "spring"], "expo");
         var basedOn = BASED_ON[params.basedOn] || BASED_ON.chars;
         for (var i = 0; i < layers.length; i++) {
             var layer = layers[i];
@@ -142,10 +147,15 @@
             }
             names.delay = A.slider(layer, base + " | Delay", A.num(params.delay, 0, 0, 3600));
             names.out = A.checkbox(layer, base + " | Animate Out", A.bool(params.animateOut, false));
-            addAnimator(layer, base, buildProps(params, u), basedOn, A.revealExpr(kind, names));
+            addAnimator(layer, base, buildProps(params, u, layer), basedOn, A.revealExpr(kind, names));
+            if (post) { post(layer, base, names, u); }
         }
         return { message: title + " applied to " + layers.length + " text layer" + (layers.length === 1 ? "" : "s") };
     }
+
+    A.textReveal = function (comp, params, title, buildProps, forcedKind, post) {
+        return reveal(comp, params, title, buildProps, forcedKind, post);
+    };
 
     A.register("text.fadeUp", "Fade Up", function (comp, params) {
         return reveal(comp, params, "Fade Up", function (p, u) {

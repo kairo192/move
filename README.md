@@ -4,16 +4,17 @@ A panel for Adobe After Effects (2022+) with **text animators, spring-physics sh
 
 ![Aura FX panel](docs/overview.png)
 
-## What's inside (33 presets)
+## What's inside (52 presets)
 
 | Category | Presets | How it's built in AE |
 | --- | --- | --- |
-| **Text** | Fade Up · Focus In · Typewriter · Tracking In · Spring Pop · Wave · Shimmer · Decode | One text animator + Expression Selector per preset, timed by Expression Controls (stagger, duration/spring, delay, animate-out) |
-| **Shapes** | Squircle Pop · Island Expand · Progress Rings · Bounce Loader · Ripple Pulse · Fluid Toggle · Card Cascade | Single shape layer, groups driven by a damped-spring expression (`Response` / `Damping`) |
+| **Text** | Fade Up · Focus In · Typewriter · Tracking In · Spring Pop · Wave · Shimmer · Decode · Mask Rise · Bounce Drop · Glitch Settle · Marker Highlight · Number Counter | Text animators + Expression Selectors timed by Expression Controls (stagger, duration/spring/bounce, delay, animate-out). The counter handles separators, decimals, prefix/suffix and values beyond AE's ±1,000,000 slider limit |
+| **Transitions** | Circle Reveal · Panel Slide · Shutter Blinds · Zoom Punch · Glitch Cut · Diagonal Swipe | Created at the playhead and trimmed to length. Modes: cover → reveal / cover only / reveal only. The panel reports the exact cut time, when the frame is 100% covered (stagger included) |
+| **Shapes** | Squircle Pop · Island Expand · Progress Rings · Bounce Loader · Ripple Pulse · Fluid Toggle · Card Cascade · Liquid Blob · Spark Burst · Comet Spinner · Success Check · Equalizer · Typing Bubble | Single shape layer, groups driven by damped-spring expressions (`Response` / `Damping`). Liquid Blob builds its path live with `createPath()` |
 | **Glow** | Deep Glow · Neon Tube · Soft Bloom · Ice Crystal · Solar Flare · Anamorphic Streak | N stacked native Glow passes, radius ×2 per pass, intensity × falloff^i, all linked to 4 master sliders (+ tint A→B, horizontal/vertical streaks) |
 | **Glass** | Frosted Card · Clear Pill · Smoked Glass · Aqua Tint | Surface + hidden matte + track-matted backdrop-blur adjustment layer + shadow, all following the Surface's controls; optional animated demo backdrop |
 | **Texture** | Film Grain · Paper · Dust & Grunge · Scanlines · Hand-Drawn Boil · Vignette · Light Leak | Fractal Noise / Turbulent Displace / Roughen Edges / masks / shape repeaters, no footage to relink |
-| **Tools** | Spring Overshoot · Smooth Ease · Seamless Loop · Center Anchor · Remove Aura | Work on your own keyframes and layers |
+| **Tools** | Spring Overshoot · Smooth Ease · Seamless Loop · Smart Wiggle · Stagger Layers · Center Anchor · Remove Aura | Work on your own keyframes and layers. Smart Wiggle adds live sliders and an optional seamless loop |
 
 Design principles:
 
@@ -53,7 +54,7 @@ A self-signed certificate is created in `certs/` on first run (git-ignored). Ins
 
 ```bash
 npm run dev        # panel in the browser with a simulated host (no AE needed)
-npm test           # 139 tests against a simulated After Effects
+npm test           # 214 tests against a simulated After Effects
 npm run typecheck
 npm run check      # typecheck + tests + production build (what CI runs)
 ```
@@ -88,13 +89,20 @@ tests/
 - The host bundle is parsed as **ES3** and runs with ES5 built-ins (`JSON`, `Array#indexOf`/`forEach`, `Object.keys`, …) removed, as in ExtendScript.
 - **Every expression** the host generates is executed across a timeline sweep (and per character for text selectors). Results are checked for finite values of the right dimension, and references to missing effects or layers fail.
 
-Every preset runs with defaults, with empty or garbage params, and in 720p and vertical-4K comps. There are also behaviour tests (reveal goes 100→0 and back on animate-out, Decode resolves to the original text, rings settle at their target %, glass layer order / track matte / parenting, the legacy track-matte path for AE < 2023, cleanup, …).
+Every preset runs with defaults, with empty or garbage params, and in 720p and vertical-4K comps. There are also behaviour tests, for example:
+
+- reveal goes 100→0 and back on animate-out; Decode resolves to the original text
+- every transition fully covers the frame at the reported cut time, stagger included
+- the counter formats `$234,567+` and counts past ±1,000,000
+- rings settle at their target %
+- glass layer order, track matte and parenting, plus the legacy track-matte path for AE < 2023
+- stagger offsets, wiggle controls, cleanup of effects, animators, masks and expressions
 
 ## Compatibility and known limitations
 
 - **After Effects 2022 (v22) or newer**, macOS and Windows. Glass uses `setTrackMatte` on AE 2023+ and the classic track-matte order on older versions.
 - **Not yet verified inside a real After Effects install.** The test suite simulates AE closely, but run each category once in AE before relying on it.
-- Some **Fractal Noise / Turbulent Displace / Roughen Edges** parameters are addressed by their English display names. On a non-English AE the rig is still created, and any parameter that couldn't be set is listed in a warning toast.
+- Some **Fractal Noise / Turbulent Displace / Roughen Edges / Transform / Wave Warp / Offset** parameters are addressed by their English display names. On a non-English AE the rig is still created, and any parameter that couldn't be set is listed in a warning toast.
 - Deep Glow is built from AE's native Glow effect, so render cost grows with the pass count (6 is a good default). A native GPU plug-in (C++ AE SDK) is a future option.
 - The **Font** field takes a PostScript name (e.g. `Inter-Bold`). Unknown fonts fall back to the default with a warning.
 

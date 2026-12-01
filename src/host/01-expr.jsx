@@ -40,8 +40,21 @@
     A.JS_EASE = {
         expo: "function aEase(x) { x = Math.min(Math.max(x, 0), 1); return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x); }",
         quart: "function aEase(x) { x = Math.min(Math.max(x, 0), 1); return 1 - Math.pow(1 - x, 4); }",
-        back: "function aEase(x) { x = Math.min(Math.max(x, 0), 1); var c1 = 1.70158; var c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }"
+        back: "function aEase(x) { x = Math.min(Math.max(x, 0), 1); var c1 = 1.70158; var c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }",
+        bounce: [
+            "function aEase(x) {",
+            "  x = Math.min(Math.max(x, 0), 1);",
+            "  var n1 = 7.5625; var d1 = 2.75;",
+            "  if (x < 1 / d1) { return n1 * x * x; }",
+            "  if (x < 2 / d1) { x -= 1.5 / d1; return n1 * x * x + 0.75; }",
+            "  if (x < 2.5 / d1) { x -= 2.25 / d1; return n1 * x * x + 0.9375; }",
+            "  x -= 2.625 / d1; return n1 * x * x + 0.984375;",
+            "}"
+        ].join("\n")
     };
+
+    /** Cubic ease-in-out, used by transitions. */
+    A.JS_IO = "function aIO(x) { x = Math.min(Math.max(x, 0), 1); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }";
 
     A.JS_EXIT = "function aExit(tEnd, w) { var x = Math.min(Math.max(tEnd / Math.max(w, 0.001), 0), 1); return 1 - Math.pow(1 - x, 3); }";
 
@@ -113,6 +126,26 @@
             "  if (OUT) { f = f * aExit(outPoint - time - offset, RESP * 0.8); }",
             "  return f;",
             "}"
+        ].join("\n");
+    };
+
+    /**
+     * Transition clock. Defines aIn(o) and aOut(o): eased 0→1 progress of the
+     * cover phase and the reveal phase, each delayed by `o` seconds.
+     *   mode "inout": cover in the first half, reveal in the second
+     *   mode "in":    cover over the full duration (stays covered)
+     *   mode "out":   start covered, reveal over the full duration
+     */
+    A.transitionHeader = function (durationName, mode) {
+        var m = (mode === "in" || mode === "out") ? mode : "inout";
+        return [
+            A.JS_IO,
+            "var D = Math.max(" + A.fxRef(durationName) + ", 0.01);",
+            "var MODE = " + A.quote(m) + ";",
+            "var H = MODE === \"inout\" ? D / 2 : D;",
+            "var T = time - inPoint;",
+            "function aIn(o) { return MODE === \"out\" ? 1 : aIO((T - o) / H); }",
+            "function aOut(o) { if (MODE === \"in\") { return 0; } return aIO((T - (MODE === \"inout\" ? H : 0) - o) / H); }"
         ].join("\n");
     };
 

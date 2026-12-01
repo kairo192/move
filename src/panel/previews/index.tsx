@@ -5,6 +5,24 @@ import { TextPreview } from './TextPreview';
 import { CardsPreview, DotsPreview, PillPreview, RingsPreview, RipplePreview, SquirclePreview, TogglePreview } from './ShapePreviews';
 import { GlassPreview, GlowPreview } from './GlowGlassPreviews';
 import {
+  BlindsTransitionPreview,
+  CircleTransitionPreview,
+  GlitchTransitionPreview,
+  PanelsTransitionPreview,
+  SwipeTransitionPreview,
+  ZoomTransitionPreview,
+} from './TransitionPreviews';
+import {
+  BlobPreview,
+  BurstPreview,
+  CheckPreview,
+  EqualizerPreview,
+  OrbitPreview,
+  StaggerToolPreview,
+  TypingPreview,
+  WiggleToolPreview,
+} from './ProPreviews';
+import {
   AnchorToolPreview,
   BoilPreview,
   CleanupToolPreview,
@@ -20,6 +38,20 @@ import {
 } from './TextureToolPreviews';
 
 const BY_ACTION: Record<string, ComponentType<PreviewProps>> = {
+  'transition.circle': CircleTransitionPreview,
+  'transition.panels': PanelsTransitionPreview,
+  'transition.blinds': BlindsTransitionPreview,
+  'transition.zoom': ZoomTransitionPreview,
+  'transition.glitch': GlitchTransitionPreview,
+  'transition.swipe': SwipeTransitionPreview,
+  'shape.blob': BlobPreview,
+  'shape.burst': BurstPreview,
+  'shape.orbit': OrbitPreview,
+  'shape.check': CheckPreview,
+  'shape.equalizer': EqualizerPreview,
+  'shape.typing': TypingPreview,
+  'tools.stagger': StaggerToolPreview,
+  'tools.wiggle': WiggleToolPreview,
   'shape.squircle': SquirclePreview,
   'shape.pill': PillPreview,
   'shape.rings': RingsPreview,

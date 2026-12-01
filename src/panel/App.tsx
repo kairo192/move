@@ -164,7 +164,7 @@ export function App() {
           </div>
           <hr />
           <div className="about">
-            <Sparkles size={11} /> Aura FX 1.0 · every rig is driven by live Expression Controls — tweak anything later in Effect Controls. Undo is a single
+            <Sparkles size={11} /> Aura FX 1.1 · every rig is driven by live Expression Controls — tweak anything later in Effect Controls. Undo is a single
             step.
           </div>
         </div>

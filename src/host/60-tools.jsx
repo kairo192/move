@@ -183,6 +183,13 @@
                     if (fx.name.indexOf(A.PREFIX) === 0) { fx.remove(); removed++; }
                 }
             }
+            var masks = layer.property("ADBE Mask Parade");
+            if (masks) {
+                for (var m = masks.numProperties; m >= 1; m--) {
+                    var mk = layer.property("ADBE Mask Parade").property(m);
+                    if (mk.name.indexOf(A.PREFIX) === 0) { mk.remove(); removed++; }
+                }
+            }
             if (A.isTextLayer(layer)) {
                 var anims = layer.property("ADBE Text Properties").property("ADBE Text Animators");
                 for (var a = anims.numProperties; a >= 1; a--) {
