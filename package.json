@@ -1,6 +1,6 @@
 {
   "name": "aura-fx",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Aura FX — a motion design toolkit panel for Adobe After Effects: text animators, procedural textures, deep glow, spring-physics shape animations and glassmorphism.",
   "license": "MIT",

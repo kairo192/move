@@ -145,7 +145,11 @@
             "var H = MODE === \"inout\" ? D / 2 : D;",
             "var T = time - inPoint;",
             "function aIn(o) { return MODE === \"out\" ? 1 : aIO((T - o) / H); }",
-            "function aOut(o) { if (MODE === \"in\") { return 0; } return aIO((T - (MODE === \"inout\" ? H : 0) - o) / H); }"
+            "function aOut(o) { if (MODE === \"in\") { return 0; } return aIO((T - (MODE === \"inout\" ? H : 0) - o) / H); }",
+            "function aInL(o) { return MODE === \"out\" ? 1 : Math.min(Math.max((T - o) / H, 0), 1); }",
+            "function aOutL(o) { if (MODE === \"in\") { return 0; } return Math.min(Math.max((T - (MODE === \"inout\" ? H : 0) - o) / H, 0), 1); }",
+            "function aInE(o) { var x = aInL(o); return x * x * x; }",
+            "function aOutE(o) { var x = aOutL(o); return 1 - Math.pow(1 - x, 3); }"
         ].join("\n");
     };
 

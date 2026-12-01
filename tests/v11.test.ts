@@ -203,3 +203,17 @@ describe('motion parity (v1.1)', () => {
     }
   });
 });
+
+describe('motion parity (v1.2 camera clocks)', () => {
+  const s = session();
+  it('aInL/aOutL/aInE/aOutE match the panel clock', () => {
+    for (const mode of ['inout', 'in', 'out']) {
+      const src = vm.runInContext(`AURA.transitionHeader("X", ${JSON.stringify(mode)})`, s.ctx).replace(/effect\("X"\)\(1\)\.value/, '0.8');
+      for (let t = 0; t < 1.1; t += 0.05) {
+        const got = vm.runInNewContext(`var time = ${t}, inPoint = 0; ${src}; [aInL(0.05), aOutL(0.05), aInE(0.05), aOutE(0.05)]`);
+        const w = transitionClock(mode, 0.8, t);
+        [w.aInL(0.05), w.aOutL(0.05), w.aInE(0.05), w.aOutE(0.05)].forEach((x, i) => expect(got[i]).toBeCloseTo(x, 10));
+      }
+    }
+  });
+});

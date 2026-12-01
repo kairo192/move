@@ -43,7 +43,9 @@
                 var pd = spec.paths[pi];
                 p = vectors.addProperty("ADBE Vector Shape - Group");
                 p.name = spec.name + " Path " + (pi + 1);
-                setIf(p, "ADBE Vector Shape", pd.vertices ? A.makeShape(pd.vertices, pd.closed) : undefined, pd.expr);
+                var shp;
+                if (pd.vertices) { shp = pd.ins ? A.makeShapeT(pd.vertices, pd.ins, pd.outs, pd.closed) : A.makeShape(pd.vertices, pd.closed); }
+                setIf(p, "ADBE Vector Shape", shp, pd.expr);
             }
         }
         if (spec.trim) {
@@ -98,6 +100,30 @@
         sh.outTangents = zeros;
         sh.closed = !!closed;
         return sh;
+    };
+
+    /** Bezier shape with explicit in/out tangents (relative to each vertex). */
+    A.makeShapeT = function (vertices, ins, outs, closed) {
+        var sh = new Shape();
+        sh.vertices = vertices;
+        sh.inTangents = ins;
+        sh.outTangents = outs;
+        sh.closed = !!closed;
+        return sh;
+    };
+
+    /** Scale + translate a vertex list. */
+    A.mapPoints = function (pts, k, dx, dy) {
+        var out = [];
+        for (var i = 0; i < pts.length; i++) { out.push([pts[i][0] * k + (dx || 0), pts[i][1] * k + (dy || 0)]); }
+        return out;
+    };
+
+    /** Normalised heart (≈ radius 1, centred), shared by Heart Iris and Heart Pop. */
+    A.HEART = {
+        v: [[0, 0.8], [-1, -0.6], [0, -0.8], [1, -0.6]],
+        i: [[0, 0], [0, 0.6], [-0.4, -0.5], [0, -0.5]],
+        o: [[0, 0], [0, -0.5], [0.4, -0.5], [0, 0.6]]
     };
 
     A.springControls = function (layer, label, params, withOut, outDefault) {

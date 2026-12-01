@@ -4,13 +4,16 @@ A panel for Adobe After Effects (2022+) with **text animators, spring-physics sh
 
 ![Aura FX panel](docs/overview.png)
 
-## What's inside (52 presets)
+## What's inside (79 presets)
+
+![Transitions & shape library](docs/library.png)
+
 
 | Category | Presets | How it's built in AE |
 | --- | --- | --- |
 | **Text** | Fade Up · Focus In · Typewriter · Tracking In · Spring Pop · Wave · Shimmer · Decode · Mask Rise · Bounce Drop · Glitch Settle · Marker Highlight · Number Counter | Text animators + Expression Selectors timed by Expression Controls (stagger, duration/spring/bounce, delay, animate-out). The counter handles separators, decimals, prefix/suffix and values beyond AE's ±1,000,000 slider limit |
-| **Transitions** | Circle Reveal · Panel Slide · Shutter Blinds · Zoom Punch · Glitch Cut · Diagonal Swipe | Created at the playhead and trimmed to length. Modes: cover → reveal / cover only / reveal only. The panel reports the exact cut time, when the frame is 100% covered (stagger included) |
-| **Shapes** | Squircle Pop · Island Expand · Progress Rings · Bounce Loader · Ripple Pulse · Fluid Toggle · Card Cascade · Liquid Blob · Spark Burst · Comet Spinner · Success Check · Equalizer · Typing Bubble | Single shape layer, groups driven by damped-spring expressions (`Response` / `Damping`). Liquid Blob builds its path live with `createPath()` |
+| **Transitions** (20) | **Camera moves:** Whip Pan · Spin · Zoom Punch · Impact Shake — **Wipes:** Liquid Wipe · Panel Slide · Diagonal Swipe · Slash Stripes · Shutter Blinds · Clock Wipe · Split Doors — **Shape reveals:** Circle Reveal · Star / Heart / Hex Iris · Halftone Dots · Tile Pop — **FX:** Glitch Cut · Pixelate · Flash Blur | Created at the playhead and trimmed to length. Modes: cover → reveal / cover only / reveal only. The panel reports the exact cut time, and tests verify the frame is 100% covered at that moment (stagger included). Camera moves use an adjustment layer: Motion Tile with mirrored edges, then Transform with its own motion blur |
+| **Shapes** (26) | **Annotations:** Sketch Arrow · Circle Scribble · Swoosh Underline · Scribble Out · Focus Frame · Location Pin — **Celebrate & react:** Heart Pop · Sparkles · Confetti Burst · Confetti Rain · Spark Burst — **UI & interface:** Squircle Pop · Island Expand · Fluid Toggle · Card Cascade · Typing Bubble · Success Check · Progress Bar · Cursor Click · Progress Rings — **Loops & loaders:** Bounce Loader · Comet Spinner · Ripple Pulse · Equalizer · Liquid Blob · Squiggle Line | Single shape layer per element, driven by expressions with live sliders. Annotations draw on and have an optional hand-drawn wobble. Confetti and sparkles are seeded, so a layout is reproducible |
 | **Glow** | Deep Glow · Neon Tube · Soft Bloom · Ice Crystal · Solar Flare · Anamorphic Streak | N stacked native Glow passes, radius ×2 per pass, intensity × falloff^i, all linked to 4 master sliders (+ tint A→B, horizontal/vertical streaks) |
 | **Glass** | Frosted Card · Clear Pill · Smoked Glass · Aqua Tint | Surface + hidden matte + track-matted backdrop-blur adjustment layer + shadow, all following the Surface's controls; optional animated demo backdrop |
 | **Texture** | Film Grain · Paper · Dust & Grunge · Scanlines · Hand-Drawn Boil · Vignette · Light Leak | Fractal Noise / Turbulent Displace / Roughen Edges / masks / shape repeaters, no footage to relink |
@@ -26,7 +29,7 @@ Design principles:
 
 ## Panel UX
 
-Category tabs with search (`/`), favorites, and per-preset settings that persist between sessions. Each card loops its animated example and only animates while on screen. Click a card for the inspector: a large live preview with Replay, grouped controls (drag a label to scrub, Shift for fine), selection-aware hints, Reset, and **Apply** (`Ctrl/⌘+Enter`). Double-click a card or press ⚡ to quick-apply. The status pill shows the active comp and selection. **Start at playhead** (settings) starts new layers at the current time.
+Category tabs with search (`/`). Transitions and Shapes are grouped into sections (Camera moves, Wipes, Shape reveals, FX / Annotations, Celebrate & react, UI & interface, Loops & loaders). Favorites, and per-preset settings that persist between sessions. Each card loops its animated example and only animates while on screen. Click a card for the inspector: a large live preview with Replay, grouped controls (drag a label to scrub, Shift for fine), selection-aware hints, Reset, and **Apply** (`Ctrl/⌘+Enter`). Double-click a card or press ⚡ to quick-apply. The status pill shows the active comp and selection. **Start at playhead** (settings) starts new layers at the current time.
 
 ## Install
 
@@ -54,7 +57,7 @@ A self-signed certificate is created in `certs/` on first run (git-ignored). Ins
 
 ```bash
 npm run dev        # panel in the browser with a simulated host (no AE needed)
-npm test           # 214 tests against a simulated After Effects
+npm test           # 319 tests against a simulated After Effects
 npm run typecheck
 npm run check      # typecheck + tests + production build (what CI runs)
 ```
@@ -92,7 +95,7 @@ tests/
 Every preset runs with defaults, with empty or garbage params, and in 720p and vertical-4K comps. There are also behaviour tests, for example:
 
 - reveal goes 100→0 and back on animate-out; Decode resolves to the original text
-- every transition fully covers the frame at the reported cut time, stagger included
+- every transition fully covers the frame at the reported cut time, stagger included: liquid-wipe polygons are point-tested, iris scales checked against the frame diagonal, every grid cell checked
 - the counter formats `$234,567+` and counts past ±1,000,000
 - rings settle at their target %
 - glass layer order, track matte and parenting, plus the legacy track-matte path for AE < 2023
@@ -102,7 +105,7 @@ Every preset runs with defaults, with empty or garbage params, and in 720p and v
 
 - **After Effects 2022 (v22) or newer**, macOS and Windows. Glass uses `setTrackMatte` on AE 2023+ and the classic track-matte order on older versions.
 - **Not yet verified inside a real After Effects install.** The test suite simulates AE closely, but run each category once in AE before relying on it.
-- Some **Fractal Noise / Turbulent Displace / Roughen Edges / Transform / Wave Warp / Offset** parameters are addressed by their English display names. On a non-English AE the rig is still created, and any parameter that couldn't be set is listed in a warning toast.
+- Some **Fractal Noise / Turbulent Displace / Roughen Edges / Transform / Wave Warp / Offset / Motion Tile / Mosaic** parameters are addressed by their English display names. On a non-English AE the rig is still created, and any parameter that couldn't be set is listed in a warning toast.
 - Deep Glow is built from AE's native Glow effect, so render cost grows with the pass count (6 is a good default). A native GPU plug-in (C++ AE SDK) is a future option.
 - The **Font** field takes a PostScript name (e.g. `Inter-Bold`). Unknown fonts fall back to the default with a warning.
 

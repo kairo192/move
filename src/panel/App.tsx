@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Clock, Search, Settings2, Sparkles, X } from 'lucide-react';
-import { CATEGORIES, PRESETS, defaultsOf, type Category, type ParamValues, type Preset } from '../shared/presets';
+import { CATEGORIES, PRESETS, SECTIONS, defaultsOf, type Category, type ParamValues, type Preset } from '../shared/presets';
 import { getContext, hostBackground, isInAE, runAction, type HostContext } from './lib/bridge';
 import { useFavorites, useParamMemory, usePersistent } from './lib/store';
 import { CAT_ICON, catVars } from './lib/theme';
@@ -125,6 +125,15 @@ export function App() {
     return PRESETS.filter((p) => p.category === tab);
   }, [q, tab, favs]);
 
+  // Library sections (Transitions / Shapes) when browsing a tab without a search.
+  const groups = useMemo((): Array<{ name: string; items: Preset[] }> => {
+    const secs = !q && tab !== 'favorites' ? SECTIONS[tab as Category] : undefined;
+    if (!secs) return [{ name: '', items: visible }];
+    return secs
+      .map((sec) => ({ name: sec.name, items: sec.ids.map((id) => visible.find((p) => p.id === id)).filter((p): p is Preset => !!p) }))
+      .filter((g) => g.items.length > 0);
+  }, [q, tab, visible]);
+
   const tabs: Array<{ id: Tab; label: string; count: number }> = [
     ...CATEGORIES.map((c) => ({ id: c.id as Tab, label: c.label, count: PRESETS.filter((p) => p.category === c.id).length })),
     { id: 'favorites', label: 'Favorites', count: favs.length },
@@ -164,7 +173,7 @@ export function App() {
           </div>
           <hr />
           <div className="about">
-            <Sparkles size={11} /> Aura FX 1.1 · every rig is driven by live Expression Controls — tweak anything later in Effect Controls. Undo is a single
+            <Sparkles size={11} /> Aura FX 1.2 · every rig is driven by live Expression Controls — tweak anything later in Effect Controls. Undo is a single
             step.
           </div>
         </div>
@@ -187,7 +196,7 @@ export function App() {
             >
               <Icon size={13} />
               {t.label}
-              {t.id === 'favorites' && t.count > 0 && <span className="count">{t.count}</span>}
+              {t.count > 0 && <span className="count">{t.count}</span>}
             </button>
           );
         })}
@@ -210,21 +219,30 @@ export function App() {
 
       <main className="scroll">
         {visible.length ? (
-          <div className="grid" key={q ? 'search' : tab}>
-            {visible.map((p, i) => (
-              <PresetCard
-                key={p.id}
-                preset={p}
-                values={valuesFor(p)}
-                index={i}
-                fav={isFav(p.id)}
-                busy={busyId === p.id}
-                onOpen={() => setOpenId(p.id)}
-                onQuickApply={() => apply(p, valuesFor(p))}
-                onToggleFav={() => toggle(p.id)}
-              />
-            ))}
-          </div>
+          groups.map((g, gi) => (
+            <section key={`${q ? 'search' : tab}-${g.name}`}>
+              {g.name && (
+                <h3 className="section-title">
+                  {g.name} <em>{g.items.length}</em>
+                </h3>
+              )}
+              <div className="grid">
+                {g.items.map((p, i) => (
+                  <PresetCard
+                    key={p.id}
+                    preset={p}
+                    values={valuesFor(p)}
+                    index={gi * 3 + i}
+                    fav={isFav(p.id)}
+                    busy={busyId === p.id}
+                    onOpen={() => setOpenId(p.id)}
+                    onQuickApply={() => apply(p, valuesFor(p))}
+                    onToggleFav={() => toggle(p.id)}
+                  />
+                ))}
+              </div>
+            </section>
+          ))
         ) : (
           <div className="empty">
             {tab === 'favorites' && !q ? (

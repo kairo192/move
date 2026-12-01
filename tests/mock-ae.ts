@@ -176,6 +176,21 @@ export const EFFECTS: Record<string, GroupDef> = {
     ['Shutter Angle', 'OneD', 0, { min: 0, max: 720 }],
     ['Sampling', 'OneD', 1, { min: 1, max: 2, int: true }],
   ]),
+  'ADBE Tile': numbered('ADBE Tile', 'Motion Tile', [
+    ['Tile Center', 'TwoD_SPATIAL', [960, 540]],
+    ['Tile Width', 'OneD', 100, { min: 1, max: 1000 }],
+    ['Tile Height', 'OneD', 100, { min: 1, max: 1000 }],
+    ['Output Width', 'OneD', 100, { min: 1, max: 1000 }],
+    ['Output Height', 'OneD', 100, { min: 1, max: 1000 }],
+    ['Mirror Edges', 'OneD', 0, { min: 0, max: 1, int: true }],
+    ['Phase', 'OneD', 0],
+    ['Horizontal Phase Shift', 'OneD', 0, { min: 0, max: 1, int: true }],
+  ]),
+  'ADBE Mosaic': numbered('ADBE Mosaic', 'Mosaic', [
+    ['Horizontal Blocks', 'OneD', 10, { min: 1, max: 4000, int: true }],
+    ['Vertical Blocks', 'OneD', 10, { min: 1, max: 4000, int: true }],
+    ['Sharp Colors', 'OneD', 0, { min: 0, max: 1, int: true }],
+  ]),
   'ADBE Offset': numbered('ADBE Offset', 'Offset', [
     ['Shift Center To', 'TwoD_SPATIAL', [960, 540]],
     ['Blend With Original', 'OneD', 0, { min: 0, max: 100 }],

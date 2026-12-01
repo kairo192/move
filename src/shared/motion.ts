@@ -55,9 +55,15 @@ export const inOut = (x: number) => {
 /** Transition clock — twin of AURA.transitionHeader. */
 export function transitionClock(mode: string, D: number, T: number) {
   const H = mode === 'inout' ? D / 2 : D;
+  const inL = (o = 0) => (mode === 'out' ? 1 : clamp((T - o) / H));
+  const outL = (o = 0) => (mode === 'in' ? 0 : clamp((T - (mode === 'inout' ? H : 0) - o) / H));
   return {
     aIn: (o = 0) => (mode === 'out' ? 1 : inOut((T - o) / H)),
     aOut: (o = 0) => (mode === 'in' ? 0 : inOut((T - (mode === 'inout' ? H : 0) - o) / H)),
+    aInL: inL,
+    aOutL: outL,
+    aInE: (o = 0) => inL(o) ** 3,
+    aOutE: (o = 0) => 1 - (1 - outL(o)) ** 3,
   };
 }
 
