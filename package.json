@@ -1,0 +1,37 @@
+{
+  "name": "aura-fx",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aura FX — a motion design toolkit panel for Adobe After Effects: text animators, procedural textures, deep glow, spring-physics shape animations and glassmorphism.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/clean.mjs && vite build && node scripts/build-host.mjs && node scripts/copy-cep.mjs",
+    "build:panel": "vite build",
+    "build:host": "node scripts/build-host.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "npm run build:host && vitest run",
+    "check": "npm run typecheck && npm test && npm run build",
+    "install:ae": "node scripts/install-dev.mjs",
+    "package": "node scripts/package-zxp.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "lucide-react": "^1.85.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "acorn": "^8.19.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}
